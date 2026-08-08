@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>time-billing — freelance time tracking &amp; invoicing</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">⏱</span>
+    <div>
+      <h1>time-billing</h1>
+      <p class="tagline">track hours, bill clients, done</p>
+    </div>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button class="tab active" data-tab="timer">Timer</button>
+    <button class="tab" data-tab="timesheet">Timesheet</button>
+    <button class="tab" data-tab="reports">Reports</button>
+    <button class="tab" data-tab="invoices">Invoices</button>
+    <button class="tab" data-tab="clients">Clients</button>
+    <button class="tab" data-tab="data">Data</button>
+  </nav>
+</header>
+
+<main id="app">
+
+  <!-- ================= TIMER ================= -->
+  <section id="tab-timer" class="panel active">
+    <div class="timer-layout">
+      <div class="card timer-card">
+        <div class="timer-display" id="timer-display">00:00:00</div>
+        <div class="timer-status" id="timer-status">No active session</div>
+        <div class="timer-controls">
+          <label class="fld"><span>Project</span><select id="timer-project"></select></label>
+          <label class="fld"><span>Note (optional)</span><input id="timer-note" type="text" placeholder="What are you working on?"></label>
+          <button class="btn primary big" id="timer-toggle" data-action="timer-toggle">▶ Start</button>
+          <p class="hint">Keyboard: <kbd>Space</kbd> starts / stops the timer. The session survives a page reload.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Manual entry</h2>
+        </div>
+        <form id="manual-form" class="manual-form">
+          <label class="fld"><span>Project</span><select name="projectId" id="manual-project" required></select></label>
+          <label class="fld"><span>Date</span><input name="date" type="date" id="manual-date" required></label>
+          <div class="fld-row">
+            <label class="fld"><span>Hours</span><input name="hours" type="number" min="0" max="23" value="1" required></label>
+            <label class="fld"><span>Minutes</span><input name="minutes" type="number" min="0" max="59" value="0" required></label>
+          </div>
+          <label class="fld"><span>Note</span><input name="note" type="text" placeholder="Description of work"></label>
+          <button type="submit" class="btn primary">Add entry</button>
+          <p class="hint">Durations are rounded per the project's rounding rule (none / 15 / 30 min).</p>
+        </form>
+      </div>
+
+      <div class="card wide">
+        <div class="card-head"><h2>Recent entries</h2></div>
+        <div id="recent-entries" class="entry-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= TIMESHEET ================= -->
+  <section id="tab-timesheet" class="panel">
+    <div class="section-bar">
+      <h2>Timesheet</h2>
+      <div class="week-nav">
+        <button class="btn ghost" data-action="week-prev">← Prev</button>
+        <button class="btn ghost" data-action="week-this">This week</button>
+        <button class="btn ghost" data-action="week-next">Next →</button>
+      </div>
+    </div>
+    <div class="week-label" id="week-label"></div>
+    <div class="week-grid" id="week-grid"></div>
+    <div class="week-total" id="week-total"></div>
+  </section>
+
+  <!-- ================= REPORTS ================= -->
+  <section id="tab-reports" class="panel">
+    <div class="section-bar">
+      <h2>Monthly report</h2>
+      <label class="fld inline"><span>Month</span><input type="month" id="report-month"></label>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Revenue per client</h2></div>
+      <div id="report-chart" class="chart-wrap"></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Hours &amp; revenue</h2></div>
+      <div id="report-table"></div>
+    </div>
+  </section>
+
+  <!-- ================= INVOICES ================= -->
+  <section id="tab-invoices" class="panel">
+    <div class="card">
+      <div class="card-head"><h2>Generate invoice from unbilled entries</h2></div>
+      <form id="invoice-form" class="invoice-form">
+        <label class="fld"><span>Client</span><select name="clientId" id="invoice-client" required></select></label>
+        <label class="fld"><span>From</span><input name="from" type="date" id="invoice-from" required></label>
+        <label class="fld"><span>To</span><input name="to" type="date" id="invoice-to" required></label>
+        <button type="submit" class="btn primary">Preview</button>
+      </form>
+      <div id="invoice-notice" class="notice" hidden></div>
+    </div>
+
+    <div id="invoice-preview"></div>
+
+    <div class="card">
+      <div class="card-head"><h2>Saved invoices</h2></div>
+      <div id="invoice-list"></div>
+    </div>
+  </section>
+
+  <!-- ================= CLIENTS ================= -->
+  <section id="tab-clients" class="panel">
+    <div class="section-bar">
+      <h2>Clients &amp; projects</h2>
+      <button class="btn primary" data-action="client-add">+ New client</button>
+    </div>
+    <div id="client-list" class="client-list"></div>
+  </section>
+
+  <!-- ================= DATA ================= -->
+  <section id="tab-data" class="panel">
+    <div class="card">
+      <div class="card-head"><h2>Backup &amp; restore</h2></div>
+      <div class="data-actions">
+        <button class="btn primary" data-action="export-json">Export JSON</button>
+        <label class="btn ghost file-btn">Import JSON<input type="file" id="import-file" accept=".json,application/json" hidden></label>
+        <button class="btn ghost" data-action="reseed">Restore sample data</button>
+        <button class="btn danger" data-action="wipe">Delete all data</button>
+      </div>
+      <p class="hint">Everything lives in your browser's localStorage. Export regularly if the data matters.</p>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Overview</h2></div>
+      <div id="data-stats"></div>
+    </div>
+  </section>
+
+</main>
+
+<div id="modal" class="modal" hidden></div>
+<div id="print-root"></div>
+
+<footer class="foot">
+  <span>time-billing · vanilla HTML/CSS/JS · zero dependencies · data stays in your browser</span>
+</footer>
+
+<script src="store.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
