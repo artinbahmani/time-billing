@@ -75,8 +75,8 @@ function openModal(title, bodyHTML, onSubmit) {
     el.addEventListener('click', () => { m.hidden = true; }));
   $('#modal-form').addEventListener('submit', ev => {
     ev.preventDefault();
-    onSubmit(new FormData(ev.target));
-    m.hidden = true;
+    // onSubmit returns false when validation fails — keep the modal open then.
+    if (onSubmit(new FormData(ev.target)) !== false) m.hidden = true;
   });
   const first = m.querySelector('input, select');
   if (first) first.focus();
@@ -98,7 +98,7 @@ function clientForm(c = {}) {
       currency: fd.get('currency').trim().toUpperCase(),
       rate: parseFloat(fd.get('rate')) || 0,
     };
-    if (!data.name) return;
+    if (!data.name) return false;
     c.id ? Store.updateClient(c.id, data) : Store.addClient(data);
     renderAll();
   });
@@ -115,7 +115,7 @@ function projectForm(clientId, p = {}) {
     ], p.rounding || '0')}
   `, fd => {
     const name = fd.get('name').trim();
-    if (!name) return;
+    if (!name) return false;
     const rawRate = fd.get('rate');
     const data = {
       name,
@@ -138,7 +138,7 @@ function entryForm(e) {
     ${field('note', 'Note', e.note, 'text')}
   `, fd => {
     const minutes = (parseInt(fd.get('hours'), 10) || 0) * 60 + (parseInt(fd.get('minutes'), 10) || 0);
-    if (minutes <= 0) return alert('Duration must be greater than zero.');
+    if (minutes <= 0) { alert('Duration must be greater than zero.'); return false; }
     Store.updateEntry(e.id, {
       projectId: fd.get('projectId'),
       date: fd.get('date'),
@@ -691,6 +691,11 @@ $('#import-file').addEventListener('change', e => {
   };
   reader.readAsText(file);
   e.target.value = '';
+});
+
+// Keyboard: Escape closes an open modal.
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !$('#modal').hidden) $('#modal').hidden = true;
 });
 
 // Keyboard: Space toggles the timer (unless typing in a field).
